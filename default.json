@@ -2,9 +2,24 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Shared Renovate behaviour for zendern's private repos. Repo configs extend this and add only their own managers and groups.",
   "extends": [
-    "config:recommended",
+    "config:best-practices",
+    "security:openssf-scorecard",
+    "security:gomodIndirectSecurityUpdates",
     "schedule:weekly"
   ],
+  "ignorePresets": [
+    ":pinDevDependencies"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": [
+      "security"
+    ]
+  },
+  "minimumReleaseAgePackageManagerSync": true,
+  "npm": {
+    "minimumReleaseAgePackageManager": "7 days"
+  },
   "updateNotScheduled": false,
   "draftPR": true,
   "labels": [
@@ -70,6 +85,30 @@
       "groupName": "dev dependencies",
       "matchDepTypes": [
         "devDependencies"
+      ]
+    },
+    {
+      "description": "security:minimumReleaseAgeNpm (from config:best-practices) sets npm to 3 days. Put version updates back to the shared 7 days; its null-age exceptions for pin, lockfile maintenance and the like stay.",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "docker:pinDigests (from config:best-practices) opens a digest PR each time an image tag is rebuilt. One PR for all of them, the first-time pins included.",
+      "groupName": "docker digests",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
       ]
     },
     {

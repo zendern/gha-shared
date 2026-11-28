@@ -187,8 +187,20 @@ The Renovate app must have access to this repository to read them.
 every repo updates the same way. A repo's `renovate.json` extends it and adds
 only its own custom managers, groups and host rules:
 
-- `config:recommended`, a 7-day `minimumReleaseAge` and
-  `internalChecksFilter: strict`.
+- `config:best-practices` (without `:pinDevDependencies`), a 7-day
+  `minimumReleaseAge` and `internalChecksFilter: strict`. Best-practices pins
+  docker images and `uses:` lines to digests and adds weekly lockfile
+  maintenance.
+- The same 7 days passed to npm, pnpm, Yarn, Cargo and Poetry themselves
+  (`minimumReleaseAgePackageManagerSync`, experimental), so transitive deps in
+  a lockfile wait too. Best-practices' `security:minimumReleaseAgeNpm` would
+  drop npm to 3 days; a packageRule puts it back to 7.
+- Vulnerability fix PRs from GitHub's Dependabot alerts and from osv.dev
+  (`osvVulnerabilityAlerts`, experimental, direct deps only), labelled
+  `security`. They skip the schedule, the release-age wait and Dashboard
+  approval, but still open as drafts.
+- An OpenSSF Scorecard badge on PRs, and indirect go.mod deps updated only for
+  vulnerabilities (`security:gomodIndirectSecurityUpdates`).
 - A weekly schedule, with no updates to existing PRs outside it
   (`updateNotScheduled: false`).
 - Every PR opened as a draft (`draftPR: true`). CI that skips draft PRs then
@@ -207,7 +219,8 @@ only its own custom managers, groups and host rules:
   (experimental in Renovate).
 - GHCR images allowed through the release-age check, since GHCR returns no
   timestamps.
-- All GitHub Actions updates grouped into one PR.
+- All GitHub Actions updates grouped into one PR, and all docker digest
+  updates into another.
 - Major updates held for approval on the Dependency Dashboard. A repo opts files
   out with a later packageRule setting `dependencyDashboardApproval: false`.
 
