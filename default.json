@@ -41,10 +41,35 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
-      "description": "One PR for all GitHub Actions updates. Repo rules that set their own groupName win, since they come after this preset.",
+      "description": "One PR for all GitHub Actions updates, including env-pins in action.yml that declare datasource=github-actions. Repo rules that set their own groupName win, since they come after this preset.",
       "groupName": "github actions",
       "matchManagers": [
         "github-actions"
+      ]
+    },
+    {
+      "description": "Env-pins declared via `# renovate:` comments that use the github-actions datasource land in the same github actions group as workflow action bumps.",
+      "groupName": "github actions",
+      "matchDatasources": [
+        "github-actions"
+      ]
+    },
+    {
+      "description": "One PR per ecosystem for `# renovate:` tool pins (github-releases, go, etc.). Matches the custom.regex manager only — pins without a matching rule stay in their own PRs.",
+      "groupName": "tool pins ({{datasource}})",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "github-releases",
+        "go"
+      ]
+    },
+    {
+      "description": "One PR for all devDependencies. Production dependencies stay one PR per bump.",
+      "groupName": "dev dependencies",
+      "matchDepTypes": [
+        "devDependencies"
       ]
     },
     {
