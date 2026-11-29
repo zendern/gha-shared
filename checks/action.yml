@@ -1,7 +1,7 @@
 name: checks
 description: >-
-  Run every prek hook at the PREK_VERSION pinned in the repo's Taskfile.yml,
-  then verify the workflow lockfile (.github/workflows/actions.lock) against
+  Run every prek hook at the prek version pinned under [tools] in the repo's
+  mise.toml, then verify the workflow lockfile (.github/workflows/actions.lock) against
   GitHub with the manual-stage gh-actions-lock-verify hook from
   zendern/pre-commit-hooks, which the repo must configure. Run it after
   zendern/gha-shared/setup. Only a run on the default branch saves the prek
@@ -23,12 +23,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Read the prek version pinned in Taskfile.yml
+    - name: Read the prek version pinned in mise.toml
       id: prek
       shell: bash
       run: |
-        version="$(sed -n 's/^  PREK_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' Taskfile.yml)"
-        [ -n "$version" ] || { echo "::error file=Taskfile.yml::PREK_VERSION not found under vars:"; exit 1; }
+        version="$(sed -n 's/^prek *= *"\([^"]*\)" *$/\1/p' mise.toml)"
+        [ -n "$version" ] || { echo "::error file=mise.toml::prek not pinned under [tools] (prek = \"x.y.z\")"; exit 1; }
         echo "version=$version" >>"$GITHUB_OUTPUT"
 
     # prek-action's own cache saves from every run, pull requests included, so

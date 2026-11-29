@@ -46,7 +46,7 @@ jobs:
   # Releases when the Conventional Commits since the last tag call for it: a fix
   # is a patch, a feat a minor, a breaking change (`!` or BREAKING CHANGE) a
   # major. Anything else releases nothing, unless it changed a shipped file
-  # (see next-version in Taskfile.yml). Notes come from the merged PR titles.
+  # (see next-version in mise.toml). Notes come from the merged PR titles.
   # Releases are immutable, so a published tag can't be moved.
   release:
     needs: [tree-check, checks]
@@ -84,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MERGE_SHA: ${{ github.sha }}
         run: |
-          next="$(task --silent next-version)"
+          next="$(mise run next-version)"
           if [ -z "$next" ]; then
             echo "No release: nothing since the last tag is a fix, feat, or breaking change."
             exit 0

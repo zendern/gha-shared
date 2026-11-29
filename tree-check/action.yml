@@ -49,7 +49,7 @@ outputs:
     description: >-
       'true' when CI should run on merge-sha: it is untested, or (with
       before-sha) the push changed a file the shared caches are keyed on
-      (go.sum, go.mod, go.work, Taskfile.yml, prek configs) or the branch has
+      (go.sum, go.mod, go.work, mise.toml, prek configs) or the branch has
       no gha-shared- caches.
     value: ${{ steps.compare.outputs.run-checks }}
 
@@ -74,7 +74,7 @@ runs:
         CACHE_FILES='*go.sum
         *go.mod
         *go.work
-        Taskfile.yml
+        mise.toml
         *prek.toml
         *.pre-commit-config.yaml
         *.pre-commit-config.yml'

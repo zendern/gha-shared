@@ -1,0 +1,37 @@
+# https://mise.jdx.dev
+# Tool pins are bumped by Renovate through the `# renovate:` comments
+# (customManager in default.json). The setup and checks actions read the prek
+# version from [tools], so CI runs what you run locally.
+
+[tools]
+# renovate: datasource=github-releases depName=j178/prek extractVersion=^v(?<version>.+)$
+prek = "0.5.10"
+
+[tasks.check]
+description = "Run every prek hook over all files."
+run = "prek run --all-files"
+
+[tasks.lock]
+description = "Regenerate .github/workflows/actions.lock after editing a `uses:` line"
+run = "gh actions-lock"
+
+[tasks.next-version]
+description = "Print the version merging this branch would release, or nothing if it would not release"
+# svu picks the next release version from the Conventional Commits since the
+# last tag. Pinned here rather than in [tools], so only this task needs Go.
+# renovate: datasource=go depName=github.com/caarlos0/svu/v3
+env = { SVU_VERSION = "v3.4.4" }
+# svu next prints the current version when no commit calls for a bump. A
+# refactor, perf or build change to the shipped files still changes what
+# every calling repo runs, so it is at least a patch.
+run = '''
+svu() { go run "github.com/caarlos0/svu/v3@${SVU_VERSION}" "$@"; }
+# What a calling repo runs: the actions and the Renovate preset.
+SHIPPED="setup checks tree-check default.json"
+current="$(svu current)"
+next="$(svu next)"
+if [ "$next" = "$current" ] && ! git diff --quiet "$current" HEAD -- $SHIPPED; then
+  next="$(svu patch)"
+fi
+if [ "$next" != "$current" ]; then echo "$next"; fi
+'''
