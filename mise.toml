@@ -1,0 +1,39 @@
+# https://mise.jdx.dev/
+#
+#   mise install      # once per clone: installs the pinned tools
+#   mise tasks ls     # list the tasks
+#   mise run check    # run every prek hook over all files (what CI runs)
+#
+# Renovate's built-in mise manager bumps the [tools] pins.
+
+[tools]
+prek = "0.5.10"
+svu = "3.4.4"
+
+[tasks.default]
+description = "Run every prek hook over all files (what CI runs)."
+depends = ["check"]
+
+[tasks.check]
+description = "Run every prek hook over all files."
+run = "prek run --all-files"
+
+[tasks.lock]
+description = "Regenerate .github/workflows/actions.lock after editing a `uses:` line."
+run = "gh actions-lock"
+
+[tasks.next-version]
+description = "Print the version merging this branch would release, or nothing if it would not release"
+run = """
+# What a calling repo runs: the actions and the Renovate preset.
+SHIPPED="setup checks tree-check default.json"
+current="$(svu current)"
+next="$(svu next)"
+# svu next prints the current version when no commit calls for a bump. A
+# refactor, perf or build change to the shipped files still changes what
+# every calling repo runs, so it is at least a patch.
+if [ "$next" = "$current" ] && ! git diff --quiet "$current" HEAD -- $SHIPPED; then
+  next="$(svu patch)"
+fi
+if [ "$next" != "$current" ]; then echo "$next"; fi
+"""

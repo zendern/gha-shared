@@ -31,16 +31,18 @@
     "description": "Opt-in manager: bumps the rev of every remote hook repo in .pre-commit-config.yaml (run by prek). Does nothing in repos without that file.",
     "enabled": true
   },
+  "mise": {
+    "enabled": true
+  },
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Tool versions pinned as `<NAME>_VERSION:` under a `# renovate:` comment: the vars in every repo's Taskfile.yml, and the env pins in this repo's composite actions. The github-actions manager keeps .github/workflows/actions.lock in step by itself once the file exists.",
+      "description": "Pins that no built-in manager reads: the MISE_VERSION env pin in this repo's composite actions, each under a `# renovate:` comment. Tools under mise.toml [tools] are bumped by Renovate's built-in mise manager, not this one.",
       "managerFilePatterns": [
-        "/^Taskfile\\.ya?ml$/",
         "/(^|/)action\\.ya?ml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s+[A-Z_]+_VERSION: \"?(?<currentValue>[^\\s\"]+)\"?"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s*[A-Za-z_][A-Za-z0-9_]*\\s*[:=]\\s*\"?(?<currentValue>[^\\s\"]+)\"?"
       ]
     }
   ],

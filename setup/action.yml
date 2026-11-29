@@ -1,9 +1,10 @@
 name: setup
 description: >-
-  Check out the repository and install Task at the TASK_VERSION pinned in the
-  repo's Taskfile.yml. With go-version-file, also set up Go and restore the Go
-  build and module caches and the ./bin tools cache that Task's go-install
-  tasks build into. Only a run on the default branch saves those caches.
+  Check out the repository, install mise (jdx/mise-action at the MISE_VERSION
+  pinned in this action) and the tools in the repo's mise.toml, and put mise on
+  PATH. With go-version-file, also set up Go and restore the Go build and module
+  caches and the ./bin tools cache. Only a run on the default branch saves those
+  caches.
 
 # Steps use version tags, not SHAs: gh actions-lock rewrites them to tags
 # (this repo's CI reaches them through `$/`), and each caller's lockfile pins
@@ -48,17 +49,31 @@ runs:
         fetch-depth: ${{ inputs.fetch-depth }}
         persist-credentials: false
 
-    - name: Read the Task version pinned in Taskfile.yml
-      id: task
+    - name: Read the mise version
+      id: mise-pin
       shell: bash
-      run: |
-        version="$(sed -n 's/^  TASK_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' Taskfile.yml)"
-        [ -n "$version" ] || { echo "::error file=Taskfile.yml::TASK_VERSION not found under vars:"; exit 1; }
-        echo "version=$version" >>"$GITHUB_OUTPUT"
+      env:
+        # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
+        MISE_VERSION: 2026.11.15
+      run: echo "version=$MISE_VERSION" >>"$GITHUB_OUTPUT"
 
-    - uses: go-task/setup-task@v2.2.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+    # MISE_TRUSTED_CONFIG_PATHS lets `mise run` in the calling workflow trust this
+    # repo's mise.toml without a `mise trust` step.
+    - name: Trust the workspace mise.toml
+      shell: bash
+      run: echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE" >>"$GITHUB_ENV"
+
+    # The action's cache saves from every run by default, and a pull request's
+    # save would evict the default branch's caches, so cache_save is limited to
+    # a run on the default branch (a push or a scheduled run there). Every other
+    # run only restores the cache. The save happens in the action's post step.
+    - name: Install mise and the tools in mise.toml
+      uses: jdx/mise-action@v2 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
-        version: ${{ steps.task.outputs.version }}
+        version: ${{ steps.mise-pin.outputs.version }}
+        install: true
+        cache: true
+        cache_save: ${{ github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
     # setup-go's own cache matches only an exact key (Go version plus a hash of
     # go.sum) and saves from every run, pull requests included. The steps below
@@ -112,19 +127,19 @@ runs:
           gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}-
           gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-
 
-    # Tools built from source into ./bin (Taskfile.yml go-install tasks). A
-    # warm cache lets Task's status checks skip the build. A bumped pin in
-    # Taskfile.yml, the go directive, or the Go version changes the key.
+    # Tools built from source into ./bin (mise tasks' go-install builds). A warm
+    # cache lets a task's status checks skip the build. A bumped pin in
+    # mise.toml, the go directive, or the Go version changes the key.
     - name: Restore the tools cache (saved at the end of the job)
       if: ${{ inputs.go-version-file != '' && (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
       uses: actions/cache@v6.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         path: bin
-        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'Taskfile.yml') }}
+        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
 
     - name: Restore the tools cache (not saved)
       if: ${{ inputs.go-version-file != '' && !(github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
       uses: actions/cache/restore@v6.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         path: bin
-        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'Taskfile.yml') }}
+        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
