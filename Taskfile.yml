@@ -8,7 +8,7 @@ vars:
   # renovate: datasource=github-releases depName=go-task/task extractVersion=^v(?<version>.+)$
   TASK_VERSION: 3.54.0
   # renovate: datasource=github-releases depName=j178/prek extractVersion=^v(?<version>.+)$
-  PREK_VERSION: 0.5.10
+  PREK_VERSION: 0.5.11
   # svu picks the next release version from the Conventional Commits since the
   # last tag (next-version below).
   # renovate: datasource=go depName=github.com/caarlos0/svu/v3
