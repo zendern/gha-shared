@@ -56,7 +56,7 @@ runs:
         restore-keys: gha-shared-prek-${{ runner.os }}-${{ runner.arch }}-${{ steps.prek.outputs.version }}-
 
     - name: Run prek hooks
-      uses: j178/prek-action@v3.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      uses: j178/prek-action@v3.1.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       env:
         GH_TOKEN: ${{ inputs.token }}
       with:
