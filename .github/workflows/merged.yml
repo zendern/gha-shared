@@ -74,7 +74,7 @@ jobs:
           fetch-depth: 0
       # svu runs through `go run`. This repo has no go.mod to pick a version
       # from; the go directive in svu's own module decides the toolchain.
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version: stable
           # A release job must not restore a cache a PR run could have written.

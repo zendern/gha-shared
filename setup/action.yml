@@ -63,7 +63,7 @@ runs:
     # setup-go's own cache matches only an exact key (Go version plus a hash of
     # go.sum) and saves from every run, pull requests included. The steps below
     # replace it.
-    - uses: actions/setup-go@v7.0.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+    - uses: actions/setup-go@v7.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       id: setup-go
       if: ${{ inputs.go-version-file != '' }}
       with:
