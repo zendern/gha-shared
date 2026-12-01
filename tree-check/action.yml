@@ -31,7 +31,9 @@ inputs:
   before-sha:
     description: >-
       The branch's previous commit (github.event.before on push). Empty skips
-      the cache checks, so run-checks equals the inverse of tested.
+      the cache checks, so run-checks equals the inverse of tested. With it set,
+      a push that changes a shared cache input (see run-checks) asks for a run,
+      as does a branch with no gha-shared- caches.
     required: false
     default: ""
   token:
@@ -49,7 +51,7 @@ outputs:
     description: >-
       'true' when CI should run on merge-sha: it is untested, or (with
       before-sha) the push changed a file the shared caches are keyed on
-      (go.sum, go.mod, go.work, Taskfile.yml, prek configs) or the branch has
+      (go.sum, go.mod, go.work, mise.toml, Taskfile.yml or the prek configs) or the branch has
       no gha-shared- caches.
     value: ${{ steps.compare.outputs.run-checks }}
 
@@ -75,6 +77,7 @@ runs:
         *go.mod
         *go.work
         Taskfile.yml
+        mise.toml
         *prek.toml
         *.pre-commit-config.yaml
         *.pre-commit-config.yml'

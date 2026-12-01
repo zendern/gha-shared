@@ -24,16 +24,11 @@ workflow lockfile pins the tag and every action inside it to a commit (see
 
 ### `setup` and `checks`
 
-The common start of every CI job. Each repo pins its tool versions in a
-`Taskfile.yml` under `vars:`, and both actions read them from there, so CI runs
-the same versions as `task` does locally:
+The common start of every CI job. Each repo pins prek in its `mise.toml` under `[tools]`, and the `checks` action reads it from there, so CI runs the same version as `mise run check` does locally:
 
-```yaml
-vars:
-  # renovate: datasource=github-releases depName=go-task/task extractVersion=^v(?<version>.+)$
-  TASK_VERSION: 3.54.0
-  # renovate: datasource=github-releases depName=j178/prek extractVersion=^v(?<version>.+)$
-  PREK_VERSION: 0.5.10
+```toml
+[tools]
+prek = "0.5.10"
 ```
 
 ```yaml
@@ -51,14 +46,15 @@ jobs:
 ```
 
 `setup` checks out the repository (`persist-credentials: false`; inputs `ref`
-and `fetch-depth`) and installs Task at `TASK_VERSION`. With `go-version-file`
+and `fetch-depth`), installs mise (jdx/mise-action, at the mise version pinned in
+`setup/action.yml`), and installs the tools in `mise.toml`. With `go-version-file`
 it also sets up Go and restores the Go build and module caches and the `./bin`
-cache that Task's `go install` tasks build into (see [Caches](#caches)).
+cache that mise tasks' `go install` builds write into (see [Caches](#caches)).
 `go-cache-dependency-path` (one glob per line) covers modules outside the
 repository root. Caches are keyed per job, so jobs that build different tools
 keep separate ones.
 
-`checks` restores the prek hook cache, runs every prek hook at `PREK_VERSION`, then
+`checks` restores the prek hook cache, runs every prek hook at the version pinned in `mise.toml` under `[tools]`, then
 `prek run --hook-stage manual gh-actions-lock-verify --all-files`, which checks
 `.github/workflows/actions.lock` against GitHub. The verify step runs even when
 a hook fails, so one run reports both. A repo using `checks` therefore needs:
@@ -100,7 +96,7 @@ ones that matter. The cache paths are the defaults on GitHub's Linux runners.
 | Cache | Key | Fallback on a miss |
 | --- | --- | --- |
 | Go build and module (`setup`) | `gha-shared-go-<os>-<arch>-go<version>-<job>-<go.sum hash>` | newest for the same job, then for the same Go version |
-| `./bin` tools (`setup`) | `gha-shared-tools-<job>-<os>-<arch>-go<version>-<go-version-file + Taskfile.yml hash>` | none |
+| `./bin` tools (`setup`) | `gha-shared-tools-<job>-<os>-<arch>-go<version>-<go-version-file + mise.toml hash>` | none |
 | prek hooks (`checks`) | `gha-shared-prek-<os>-<arch>-<prek version>-<config hash>` | newest for the same prek version; `prek cache gc` trims it before a save |
 
 The Go fallback is what makes a dependency bump cheap: Go looks up each
@@ -161,7 +157,7 @@ untested.
 
 `run-checks` is `true` when the commit is untested, or, with `before-sha`, when
 the push changed a file the shared [caches](#caches) are keyed on
-(go.sum, go.mod, go.work, Taskfile.yml and the prek configs) or
+(go.sum, go.mod, go.work, Taskfile.yml, mise.toml and the prek configs) or
 main has no `gha-shared-` caches left, for example after GitHub evicted them.
 Running CI on main then re-saves them. A merge that changes none of those
 files bills only `tree-check`.
@@ -211,9 +207,7 @@ only its own custom managers, groups and host rules:
   (`is:pr label:renovate`). A repo adds its own with `addLabels` in a
   packageRule.
 - The `pre-commit` manager, so prek hook revs are bumped.
-- A custom manager for `<NAME>_VERSION:` pins under a `# renovate:` comment, in
-  `Taskfile.yml` and in `action.yml` files. A repo that defines its own copy of
-  this manager should drop it, or each pin gets two PRs.
+- Renovate's built-in mise manager bumps the `[tools]` pins in each repo's `mise.toml`. A custom manager bumps the `MISE_VERSION` pin in this repo's `action.yml` files, which no built-in manager reads; it works through a `# renovate:` comment above the pin. A repo that defines its own copy of that manager should drop it, or each pin gets two PRs.
 - Nothing extra for workflow lockfiles: once `.github/workflows/actions.lock`
   exists, the github-actions manager regenerates it on every action update
   (experimental in Renovate).
@@ -242,21 +236,33 @@ its caches need refreshing. Its `release` job then runs
 tag: a `fix` is a patch, a `feat` a minor, a breaking change (`!` or
 `BREAKING CHANGE`) a major. Other types release nothing, unless they change a
 shipped file (`setup`, `checks`, `tree-check`, `default.json`), which is at
-least a patch. `task next-version` prints what merging the current branch would
+least a patch. `mise run next-version` prints what merging the current branch would
 release. Releases are immutable: a published tag can't be moved or deleted, so
 a bad release is fixed by the next one.
 
 ## Development
 
 Linting runs through [prek](https://prek.j178.dev/) using
-`.pre-commit-config.yaml`, at the versions pinned in `Taskfile.yml`.
+`.pre-commit-config.yaml`, at the version pinned in `mise.toml`. The tasks run
+through [mise](https://mise.jdx.dev/) (`mise.toml` holds the tasks and tool pins).
 
 ```sh
-prek install  # once per clone: installs the pre-commit and pre-push hooks
-task check    # lint everything (CI runs the same hooks through ./checks)
-task lock     # regenerate .github/workflows/actions.lock after editing a `uses:`
+mise install     # once per clone: installs the pinned tools (prek)
+prek install     # once per clone: installs the pre-commit and pre-push hooks
+mise run check   # lint everything (CI runs the same hooks through ./checks)
+mise run lock    # regenerate .github/workflows/actions.lock after editing a `uses:`
 ```
 
 CI calls `$/setup` and `$/checks`, so each PR tests its own versions of the
 actions. `gh actions-lock` rewrites the pins inside actions reached through
 `$/` to tags, which is why they aren't SHAs.
+
+### Migrating a repo from Task (required for v3)
+
+v3 no longer installs Task, so a repo still on Taskfile.yml fails on v3 until it migrates. Pin v2 until then.
+
+1. Add a `mise.toml` with the prek pin under `[tools]` (the setup and checks actions read it), and a `[tasks.<name>]` entry for each Taskfile task, keeping the task names.
+2. Replace `task <name>` with `mise run <name>` in workflows, the pre-commit config, scripts and docs.
+3. Delete `Taskfile.yml`.
+
+Tasks with `{{.CLI_ARGS}}` become a file task under `.mise/tasks/` that forwards `"$@"`.
