@@ -10,6 +10,10 @@
 # extension version lives in the deps task, which Renovate does not read, so
 # bump it by hand.
 
+[settings]
+# Fail when a tool is not in mise.lock, so a missing or stale lockfile stops the run.
+locked = true
+
 [tools]
 gh = "2.106.0"
 prek = "0.5.10"
