@@ -61,14 +61,14 @@ runs:
     # repo's mise.toml without a `mise trust` step.
     - name: Trust the workspace mise.toml
       shell: bash
-      run: echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE" >>"$GITHUB_ENV"
+      run: echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE" >>"$GITHUB_ENV" # zizmor: ignore[github-env] the value is the checkout path, not caller input
 
     # The action's cache saves from every run by default, and a pull request's
     # save would evict the default branch's caches, so cache_save is limited to
     # a run on the default branch (a push or a scheduled run there). Every other
     # run only restores the cache. The save happens in the action's post step.
     - name: Install mise and the tools in mise.toml
-      uses: jdx/mise-action@v2.4.4
+      uses: jdx/mise-action@v2.4.4 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         version: ${{ steps.mise-pin.outputs.version }}
         install: true
