@@ -68,7 +68,7 @@ runs:
     # a run on the default branch (a push or a scheduled run there). Every other
     # run only restores the cache. The save happens in the action's post step.
     - name: Install mise and the tools in mise.toml
-      uses: jdx/mise-action@v2 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      uses: jdx/mise-action@v2.4.4
       with:
         version: ${{ steps.mise-pin.outputs.version }}
         install: true

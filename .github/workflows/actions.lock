@@ -7,14 +7,14 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'
-        - 'go-task/setup-task@v2.2.0'
         - 'j178/prek-action@v3.1.0'
+        - 'jdx/mise-action@v2.4.4'
         - 're-actors/alls-green@v1.3.0'
     '.github/workflows/merged.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'
-        - 'go-task/setup-task@v2.2.0'
+        - 'jdx/mise-action@v2.4.4'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
@@ -31,16 +31,16 @@ dependencies:
         commit: 'sha1-b7ad1dad31e06c5925ef5d2fc7ad053ef454303e'
         owner_id: 44036562
         repo_id: 192624594
-    'go-task/setup-task@v2.2.0':
-        ref: 'v2.2.0'
-        commit: 'sha1-a00fbb05ce67b35648be3c78cbc9fd85354c757e'
-        owner_id: 26048825
-        repo_id: 1054141549
     'j178/prek-action@v3.1.0':
         ref: 'v3.1.0'
         commit: 'sha1-44924fe9ef4a6f88253c4b6b1bf11c689d3ce53d'
         owner_id: 10510431
         repo_id: 1052387486
+    'jdx/mise-action@v2.4.4':
+        ref: 'v2.4.4'
+        commit: 'sha1-c37c93293d6b742fc901e1406b8f764f6fb19dac'
+        owner_id: 216188
+        repo_id: 738284564
     're-actors/alls-green@v1.3.0':
         ref: 'v1.3.0'
         commit: 'sha1-b5b5b37504aa4183270bd3d855c52a67f212be35'
