@@ -29,7 +29,7 @@ run = "prek run --all-files"
 
 [tasks.deps]
 description = "Install the gh-actions-lock extension at the version pinned here."
-run = "gh extension install github/gh-actions-lock --pin v0.5.1 --force"
+run = "gh extension remove actions-lock || true; gh extension install github/gh-actions-lock --pin v0.5.1"
 
 [tasks.lock]
 description = "Regenerate .github/workflows/actions.lock after editing a `uses:` line."
