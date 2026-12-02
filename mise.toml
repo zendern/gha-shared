@@ -1,12 +1,21 @@
 # https://mise.jdx.dev/
 #
-#   mise install      # once per clone: installs the pinned tools
+#   mise install      # once per clone: installs the pinned tools (gh, prek, svu)
+#   mise run deps     # installs the gh-actions-lock extension at the version pinned in deps
 #   mise tasks ls     # list the tasks
 #   mise run check    # run every prek hook over all files (what CI runs)
+#   mise run lock     # regenerate .github/workflows/actions.lock
 #
-# Renovate's built-in mise manager bumps the [tools] pins.
+# Renovate's built-in mise manager bumps the [tools] pins. The gh-actions-lock
+# extension version lives in the deps task, which Renovate does not read, so
+# bump it by hand.
+
+[settings]
+# Fail when a tool is not in mise.lock, so a missing or stale lockfile stops the run.
+locked = true
 
 [tools]
+gh = "2.106.0"
 prek = "0.5.10"
 svu = "3.4.4"
 
@@ -18,8 +27,13 @@ depends = ["check"]
 description = "Run every prek hook over all files."
 run = "prek run --all-files"
 
+[tasks.deps]
+description = "Install the gh-actions-lock extension at the version pinned here."
+run = "gh extension remove actions-lock || true; gh extension install github/gh-actions-lock --pin v0.5.1"
+
 [tasks.lock]
 description = "Regenerate .github/workflows/actions.lock after editing a `uses:` line."
+depends = ["deps"]
 run = "gh actions-lock"
 
 [tasks.next-version]
