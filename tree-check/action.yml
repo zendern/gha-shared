@@ -39,7 +39,8 @@ inputs:
   token:
     description: >-
       Token with contents:read and checks:read on the repository, plus
-      actions:read when before-sha is set (to list the branch's caches).
+      actions:read when before-sha is set (to list the branch's caches) and
+      pull-requests:read when head-sha is empty (to find the merged PR).
     required: false
     default: ${{ github.token }}
 

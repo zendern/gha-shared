@@ -128,6 +128,7 @@ jobs:
       contents: read
       checks: read
       actions: read # list main's caches
+      pull-requests: read # find the PR merged as merge-sha (no head-sha given)
     outputs:
       tested: ${{ steps.tree.outputs.tested }}
       run-checks: ${{ steps.tree.outputs.run-checks }}
