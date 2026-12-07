@@ -16,7 +16,7 @@ locked = true
 
 [tools]
 gh = "2.106.0"
-prek = "0.5.10"
+prek = "0.5.12"
 svu = "3.4.4"
 
 [tasks.default]
