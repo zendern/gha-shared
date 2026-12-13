@@ -54,7 +54,7 @@ runs:
       shell: bash
       env:
         # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-        MISE_VERSION: 2026.11.15
+        MISE_VERSION: 2026.12.3
       run: echo "version=$MISE_VERSION" >>"$GITHUB_OUTPUT"
 
     # MISE_TRUSTED_CONFIG_PATHS lets `mise run` in the calling workflow trust this
