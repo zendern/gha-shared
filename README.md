@@ -116,7 +116,8 @@ need refreshing.
 For a job whose `go` commands (tests, builds, `pulumi preview`/`up`) import a
 private module, such as `zendern/pulumi-common`. It mints a read-only GitHub App
 installation token for the listed repositories, points git at it for the
-owner's URLs, and exports `GOPRIVATE` for the rest of the job:
+owner's URLs, and sets `GOPRIVATE` with `go env -w`, so Go must already be
+set up:
 
 ```yaml
       - uses: zendern/gha-shared/setup@v3.1.0

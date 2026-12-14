@@ -2,7 +2,7 @@ name: go-private-modules
 description: >-
   Let `go` fetch private modules from one GitHub owner: mint a read-only GitHub
   App installation token for the listed repositories, point git at it for that
-  owner's URLs, and export GOPRIVATE for the rest of the job. Run it after
+  owner's URLs, and set GOPRIVATE in Go's user config (`go env -w`). Run it after
   zendern/gha-shared/setup (or any checkout and Go setup), before the first
   `go` command that resolves modules: go test, go build, pulumi preview/up.
 
@@ -42,7 +42,9 @@ runs:
         permission-contents: read
 
     # --global so `go` sees it from any working directory. GOPRIVATE skips the
-    # public proxy and checksum database, which cannot see these modules.
+    # public proxy and checksum database, which cannot see these modules; `go
+    # env -w` stores it in Go's user config rather than $GITHUB_ENV (zizmor's
+    # github-env audit), so Go must already be set up.
     - name: Configure Go module access
       shell: bash
       env:
@@ -50,4 +52,4 @@ runs:
         OWNER: ${{ inputs.owner }}
       run: |
         git config --global url."https://x-access-token:${TOKEN}@github.com/${OWNER}/".insteadOf "https://github.com/${OWNER}/"
-        echo "GOPRIVATE=github.com/${OWNER}/*" >>"$GITHUB_ENV"
+        go env -w "GOPRIVATE=github.com/${OWNER}/*"
