@@ -40,7 +40,7 @@ run = "gh actions-lock"
 description = "Print the version merging this branch would release, or nothing if it would not release"
 run = """
 # What a calling repo runs: the actions and the Renovate preset.
-SHIPPED="setup checks tree-check default.json"
+SHIPPED="setup checks tree-check go-private-modules default.json"
 current="$(svu current)"
 next="$(svu next)"
 # svu next prints the current version when no commit calls for a bump. A

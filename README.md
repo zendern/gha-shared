@@ -12,6 +12,7 @@ repositories and maybe others if you like the setup.
   - [`setup` and `checks`](#setup-and-checks): the start of every CI job
   - [Caches](#caches): saved on main only, restored everywhere
   - [`tree-check`](#tree-check): skip re-testing a merge that main already holds
+  - [`go-private-modules`](#go-private-modules): let `go` fetch private modules
 - [Renovate presets](#renovate-presets): `github>zendern/gha-shared`
 - [Versioning](#versioning)
 - [Development](#development)
@@ -109,6 +110,31 @@ restore. A repo whose CI runs on `push` to main gets that for free. A repo
 that runs CI on pull requests only should run [`tree-check`](#tree-check) on
 push to main with `before-sha`, which re-runs CI exactly when main's caches
 need refreshing.
+
+### `go-private-modules`
+
+For a job whose `go` commands (tests, builds, `pulumi preview`/`up`) import a
+private module, such as `zendern/pulumi-common`. It mints a read-only GitHub App
+installation token for the listed repositories, points git at it for the
+owner's URLs, and sets `GOPRIVATE` with `go env -w`, so Go must already be
+set up:
+
+```yaml
+      - uses: zendern/gha-shared/setup@v3.1.0
+        with:
+          go-version-file: infra/go.mod
+      - uses: zendern/gha-shared/go-private-modules@v3.1.0
+        with:
+          app-id: ${{ secrets.ZENDERN_READ_ONLY_APP_ID }}
+          private-key: ${{ secrets.ZENDERN_READ_ONLY_PRIVATE_KEY }}
+          repositories: pulumi-common
+      - name: go test (infra)
+        working-directory: infra
+        run: go test ./...
+```
+
+Go tests run in a `go-test` job in parallel with the prek job, never inside
+`pulumi preview` or deploy (see `zendern/go-lang-project-template`).
 
 ### `tree-check`
 
@@ -238,7 +264,8 @@ its caches need refreshing. Its `release` job then runs
 [Conventional Commits](https://www.conventionalcommits.org/) since the last
 tag: a `fix` is a patch, a `feat` a minor, a breaking change (`!` or
 `BREAKING CHANGE`) a major. Other types release nothing, unless they change a
-shipped file (`setup`, `checks`, `tree-check`, `default.json`), which is at
+shipped file (`setup`, `checks`, `tree-check`, `go-private-modules`,
+`default.json`), which is at
 least a patch. `mise run next-version` prints what merging the current branch would
 release. Releases are immutable: a published tag can't be moved or deleted, so
 a bad release is fixed by the next one.
