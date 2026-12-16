@@ -54,7 +54,7 @@ runs:
       shell: bash
       env:
         # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-        MISE_VERSION: 2026.12.3
+        MISE_VERSION: 2026.12.9
       run: echo "version=$MISE_VERSION" >>"$GITHUB_OUTPUT"
 
     # MISE_TRUSTED_CONFIG_PATHS lets `mise run` in the calling workflow trust this
@@ -68,7 +68,7 @@ runs:
     # a run on the default branch (a push or a scheduled run there). Every other
     # run only restores the cache. The save happens in the action's post step.
     - name: Install mise and the tools in mise.toml
-      uses: jdx/mise-action@v5.5.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      uses: jdx/mise-action@v5.6.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         version: ${{ steps.mise-pin.outputs.version }}
         install: true
