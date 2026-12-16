@@ -184,7 +184,9 @@ untested.
 
 `run-checks` is `true` when the commit is untested, or, with `before-sha`, when
 the push changed a file the shared [caches](#caches) are keyed on
-(go.sum, go.mod, go.work, Taskfile.yml, mise.toml and the prek configs) or
+(go.sum, go.mod, go.work, Taskfile.yml, mise.toml, mise.lock, the prek configs, and
+`.github/workflows/actions.lock`, which changes when a gha-shared bump moves
+the mise version the tool cache is keyed on) or
 main has no `gha-shared-` caches left, for example after GitHub evicted them.
 Running CI on main then re-saves them. A merge that changes none of those
 files bills only `tree-check`.

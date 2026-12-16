@@ -52,7 +52,8 @@ outputs:
     description: >-
       'true' when CI should run on merge-sha: it is untested, or (with
       before-sha) the push changed a file the shared caches are keyed on
-      (go.sum, go.mod, go.work, mise.toml, Taskfile.yml or the prek configs) or the branch has
+      (go.sum, go.mod, go.work, mise.toml, mise.lock, Taskfile.yml, the prek configs or
+      .github/workflows/actions.lock) or the branch has
       no gha-shared- caches.
     value: ${{ steps.compare.outputs.run-checks }}
 
@@ -74,11 +75,16 @@ runs:
         set -euo pipefail
         # Files the shared caches (setup, checks) are keyed on, as globs where
         # `*` also matches `/`, and the prefix of every cache key they save.
+        # actions.lock changes when a caller bumps gha-shared, which can bump
+        # MISE_VERSION (part of the mise tool cache key): without it the merge
+        # would skip CI and that cache would never be saved on the new version.
         CACHE_FILES='*go.sum
         *go.mod
         *go.work
         Taskfile.yml
         mise.toml
+        mise.lock
+        .github/workflows/actions.lock
         *prek.toml
         *.pre-commit-config.yaml
         *.pre-commit-config.yml'
