@@ -6,6 +6,7 @@ name: ci
 # rounded-up minute). Runs on main save the caches pull requests restore.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:
       ref:
@@ -23,6 +24,10 @@ concurrency:
 
 jobs:
   checks:
+    # Draft PRs skip CI (Renovate opens every PR as a draft);
+    # ready_for_review triggers a run. A call from merged.yml has no pull_request
+    # in its event, so it always runs.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
     permissions:
@@ -37,9 +42,10 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: $/checks
 
-  # Single gate: what merged.yml's tree-check reads.
+  # Single gate: what merged.yml's tree-check reads. Drafts skip it along with
+  # the rest of CI; marking one ready starts the run that produces it.
   workflow-summary:
-    if: ${{ always() }}
+    if: ${{ always() && !github.event.pull_request.draft }}
     needs: [checks]
     runs-on: ubuntu-slim # require-runner-arch: allow
     timeout-minutes: 5
