@@ -41,7 +41,7 @@ jobs:
   workflow-summary:
     if: ${{ always() }}
     needs: [checks]
-    runs-on: ubuntu-26.04-arm
+    runs-on: ubuntu-slim # require-runner-arch: allow
     timeout-minutes: 5
     permissions: {}
     steps:
