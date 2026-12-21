@@ -1,0 +1,104 @@
+name: require-ci
+description: >-
+  Fail unless a workflow passed for a commit. Use it as a guard in front of a
+  manual (workflow_dispatch) deploy, so only a commit CI already passed can be
+  deployed. It reads the most recent run of the workflow for the commit, which
+  must have completed with success, and, with check-name set, the gate job in
+  that run, which must have succeeded too.
+
+inputs:
+  sha:
+    description: The commit that must have passed.
+    required: false
+    default: ${{ github.sha }}
+  workflow:
+    description: >-
+      The workflow that must have passed: its file name in .github/workflows
+      (ci.yml) or its numeric id.
+    required: false
+    default: ci.yml
+  check-name:
+    description: >-
+      A job in that run that must have succeeded, such as an all-green gate
+      job. A run can conclude success with the gate skipped, for example when
+      only part of it was re-run. Empty checks the run's conclusion alone.
+    required: false
+    default: workflow-summary
+  repository:
+    description: The repository (owner/name) the workflow runs in.
+    required: false
+    default: ${{ github.repository }}
+  token:
+    description: Token with actions:read on the repository.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  run-id:
+    description: The id of the workflow run that passed.
+    value: ${{ steps.require.outputs.run-id }}
+  run-url:
+    description: The web address of the workflow run that passed.
+    value: ${{ steps.require.outputs.run-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Require a passing workflow run
+      id: require
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: ${{ inputs.repository }}
+        SHA: ${{ inputs.sha }}
+        WORKFLOW: ${{ inputs.workflow }}
+        CHECK_NAME: ${{ inputs.check-name }}
+      run: |
+        set -euo pipefail
+        if [[ -z "$SHA" || -z "$WORKFLOW" || -z "$REPO" ]]; then
+          echo "::error title=require-ci::sha, workflow and repository must be set."
+          exit 1
+        fi
+
+        # The API lists runs newest first, so the first one is the latest
+        # attempt for this commit: a later failure outweighs an earlier pass.
+        if ! run="$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&per_page=1" \
+          --jq '.workflow_runs[0] // empty | {id, status, conclusion, html_url}')"; then
+          echo "::error title=require-ci::Could not list $WORKFLOW runs in $REPO. Check the workflow name and that the token has actions:read."
+          exit 1
+        fi
+        if [[ -z "$run" ]]; then
+          echo "::error title=require-ci::No $WORKFLOW run for $SHA. Push the commit and let CI run before deploying."
+          exit 1
+        fi
+        run_id="$(jq -r .id <<<"$run")"
+        status="$(jq -r .status <<<"$run")"
+        conclusion="$(jq -r '.conclusion // "none"' <<<"$run")"
+        run_url="$(jq -r .html_url <<<"$run")"
+        echo "Latest $WORKFLOW run for $SHA: $run_url ($status, $conclusion)"
+        if [[ "$status" != completed || "$conclusion" != success ]]; then
+          echo "::error title=require-ci::$WORKFLOW has not passed for $SHA ($status, $conclusion): $run_url"
+          exit 1
+        fi
+
+        if [[ -n "$CHECK_NAME" ]]; then
+          # filter=latest keeps only each job's latest attempt.
+          if ! job="$(gh api --paginate "repos/$REPO/actions/runs/$run_id/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | select(.name == env.CHECK_NAME) | .conclusion // "none"')"; then
+            echo "::error title=require-ci::Could not list the jobs of $run_url."
+            exit 1
+          fi
+          if [[ -z "$job" ]]; then
+            echo "::error title=require-ci::No job named \"$CHECK_NAME\" in $run_url."
+            exit 1
+          fi
+          # A matrix can give several jobs the same name; each must succeed.
+          if grep -qvx success <<<"$job"; then
+            echo "::error title=require-ci::Job \"$CHECK_NAME\" did not succeed in $run_url ($(paste -sd, <<<"$job"))."
+            exit 1
+          fi
+          echo "Job \"$CHECK_NAME\" succeeded."
+        fi
+
+        echo "run-id=$run_id" >>"$GITHUB_OUTPUT"
+        echo "run-url=$run_url" >>"$GITHUB_OUTPUT"
