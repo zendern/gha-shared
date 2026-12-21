@@ -35,7 +35,7 @@ prek = "0.5.10"
 ```yaml
 jobs:
   checks:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
     permissions:
       contents: read
@@ -149,7 +149,7 @@ on:
 
 jobs:
   tree-check:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       checks: read
