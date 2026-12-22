@@ -12,7 +12,7 @@
 # files, so each gets its own tier, first, and every check after them sees the
 # fixed files.
 
-minimum_prek_version: "0.4.13"
+minimum_prek_version: "0.6.0"
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 
@@ -21,6 +21,7 @@ priorities:
   fix-line-endings: 1
   fix-whitespace: 2
   fix-eof: 3
+  fix-shell: 4
   checks: 10
 
 repos:
@@ -38,17 +39,19 @@ repos:
       - id: conventional-pre-commit
         stages: [commit-msg]
 
-  # Workflow syntax and expression checks (.github/actionlint.yaml).
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+  # arbitre (https://github.com/jdx/arbitre): actionlint's workflow checks and
+  # zizmor's security audits in one linter, which also knows `$/` uses and the
+  # Ubuntu 26.04 runner labels. It publishes no pre-commit hook, so this local
+  # hook runs the arbitre that mise.toml pins (`mise install`). It reads
+  # `# zizmor: ignore[...]` comments. Offline by default; CI turns on the online
+  # checks with ARBITRE_ONLINE (ci.yml).
+  - repo: local
     hooks:
-      - id: actionlint
-        priority: checks
-
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
-    hooks:
-      - id: zizmor
+      - id: arbitre
+        name: arbitre
+        entry: arbitre
+        language: system
+        files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
         priority: checks
 
   - repo: https://github.com/adrienverge/yamllint
@@ -63,6 +66,15 @@ repos:
       - id: shellcheck
         args: [-x, --severity=style]
         priority: checks
+
+  # Shell formatting, before shellcheck reads the files. The manifest also lists
+  # pre-push, so `stages` keeps it to commits.
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: f610ff2b04f2e83e576ee003a985cff981e338fe  # frozen: v3.15.0-1
+    hooks:
+      - id: shfmt
+        stages: [pre-commit]
+        priority: fix-shell
 
   # ------------------------------------------------- prek builtins (no rev)
   # Their manifests also list pre-push, which beats default_stages, so each sets
@@ -95,6 +107,40 @@ repos:
       - id: detect-private-key
         stages: [pre-commit]
         priority: checks
+      # The rest of the base preset that require-hooks checks for below.
+      - id: check-illegal-windows-names
+        stages: [pre-commit]
+        priority: checks
+      - id: check-symlinks
+        stages: [pre-commit]
+        priority: checks
+      - id: destroyed-symlinks
+        stages: [pre-commit]
+        priority: checks
+      - id: check-executables-have-shebangs
+        stages: [pre-commit]
+        priority: checks
+      - id: check-shebang-scripts-are-executable
+        stages: [pre-commit]
+        priority: checks
+      - id: check-json
+        stages: [pre-commit]
+        priority: checks
+      - id: check-yaml
+        stages: [pre-commit]
+        priority: checks
+      - id: check-toml
+        stages: [pre-commit]
+        priority: checks
+      - id: check-xml
+        stages: [pre-commit]
+        priority: checks
+      - id: check-vcs-permalinks
+        stages: [pre-commit]
+        priority: checks
+      - id: forbid-new-submodules
+        stages: [pre-commit]
+        priority: checks
       # Block direct pushes to main; changes land through a pull request.
       - id: no-commit-to-branch
         args: [--branch, main]
@@ -102,7 +148,7 @@ repos:
 
   # Shared hooks, same block in every repo (https://github.com/zendern/pre-commit-hooks).
   - repo: https://github.com/zendern/pre-commit-hooks
-    rev: dd049b30b2e71a1352d291d7f6aa794c6f048bd8  # frozen: v1.4.1
+    rev: e836f78545794e539d311efb615669bee623751b  # frozen: v1.11.0
     hooks:
       - id: no-latest-runners
         priority: checks
@@ -118,3 +164,21 @@ repos:
       - id: gh-actions-lock-verify
       # Pre-push: fail a push that sends an unsigned commit.
       - id: verify-commits
+      # workflow-summary is the one check the branch ruleset requires.
+      - id: require-gate-job
+        priority: checks
+        args: [--job=workflow-summary]
+      - id: workflow-defaults
+        priority: checks
+        args: [--empty-permissions, --concurrency, --pr-types=ready_for_review]
+      - id: allowed-runners
+        priority: checks
+        args: ["--allow=ubuntu-26.04-arm,ubuntu-slim"]
+      - id: consistent-action-refs
+        priority: checks
+      - id: mise-settings
+        priority: checks
+        args: [--locked, "--tasks=setup,check,actions-lock", "--forbid=Taskfile.yml,Makefile"]
+      - id: require-hooks
+        priority: checks
+        args: ["--preset=base,github-actions,conventional-commits,signed-commits,shell"]

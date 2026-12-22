@@ -15,6 +15,13 @@ on:
 
 permissions: {}
 
+# One run at a time: a newer push waits rather than cancelling a release half
+# done. The -caller suffix keeps this group apart from the one ci.yml builds
+# from github.workflow when merged.yml calls it.
+concurrency:
+  group: ${{ github.workflow }}-caller
+  cancel-in-progress: false
+
 jobs:
   tree-check:
     runs-on: ubuntu-26.04-arm

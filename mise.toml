@@ -1,11 +1,11 @@
 # https://mise.jdx.dev/
 #
 #   mise run setup    # once per clone: pinned tools, the gh-actions-lock extension, git hooks
-#   mise install      # installs the pinned tools (gh, prek, svu)
+#   mise install      # installs the pinned tools (gh, prek, svu, arbitre)
 #   mise run deps     # installs the gh-actions-lock extension at the version pinned in deps
 #   mise tasks ls     # list the tasks
 #   mise run check    # run every prek hook over all files (what CI runs)
-#   mise run lock     # regenerate .github/workflows/actions.lock
+#   mise run actions-lock  # regenerate .github/workflows/actions.lock
 #
 # Renovate's built-in mise manager bumps the [tools] pins. The gh-actions-lock
 # extension version lives in the deps task, which Renovate does not read, so
@@ -19,6 +19,10 @@ locked = true
 gh = "2.106.1"
 prek = "0.6.0"
 svu = "3.4.4"
+# arbitre lints the workflows and actions for the arbitre prek hook. The
+# GitHub backend, which the registry entry points to: mise 2026.12.9 has no
+# registry entry for it yet.
+"github:jdx/arbitre" = "3.1.0"
 
 [tasks.default]
 description = "Run every prek hook over all files (what CI runs)."
@@ -36,7 +40,7 @@ run = "prek run --all-files"
 description = "Install the gh-actions-lock extension at the version pinned here."
 run = "gh extension remove actions-lock || true; gh extension install github/gh-actions-lock --pin v0.5.1"
 
-[tasks.lock]
+[tasks.actions-lock]
 description = "Regenerate .github/workflows/actions.lock after editing a `uses:` line."
 depends = ["deps"]
 run = "gh actions-lock"

@@ -32,6 +32,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      # arbitre's online checks (archived actions, impostor commits,
+      # advisories) in CI only; it reads the token that checks passes to prek.
+      ARBITRE_ONLINE: "1"
     steps:
       # `$/` runs this repo's actions at the workflow's own commit, so this PR's
       # versions are tested here before any repo picks them up. Other repos
