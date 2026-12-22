@@ -42,16 +42,15 @@ repos:
   # arbitre (https://github.com/jdx/arbitre): actionlint's workflow checks and
   # zizmor's security audits in one linter, which also knows `$/` uses and the
   # Ubuntu 26.04 runner labels. It publishes no pre-commit hook, so this local
-  # hook installs the pinned release from PyPI. It reads `# zizmor: ignore[...]`
-  # comments. Offline by default; CI turns on the online checks with
-  # ARBITRE_ONLINE (ci.yml).
+  # hook runs the arbitre that mise.toml pins (`mise install`). It reads
+  # `# zizmor: ignore[...]` comments. Offline by default; CI turns on the online
+  # checks with ARBITRE_ONLINE (ci.yml).
   - repo: local
     hooks:
       - id: arbitre
         name: arbitre
         entry: arbitre
-        language: python
-        additional_dependencies: [arbitre==3.1.0]
+        language: system
         files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
         priority: checks
 

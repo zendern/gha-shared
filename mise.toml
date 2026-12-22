@@ -1,7 +1,7 @@
 # https://mise.jdx.dev/
 #
 #   mise run setup    # once per clone: pinned tools, the gh-actions-lock extension, git hooks
-#   mise install      # installs the pinned tools (gh, prek, svu)
+#   mise install      # installs the pinned tools (gh, prek, svu, arbitre)
 #   mise run deps     # installs the gh-actions-lock extension at the version pinned in deps
 #   mise tasks ls     # list the tasks
 #   mise run check    # run every prek hook over all files (what CI runs)
@@ -19,6 +19,10 @@ locked = true
 gh = "2.106.1"
 prek = "0.6.0"
 svu = "3.4.4"
+# arbitre lints the workflows and actions for the arbitre prek hook. The
+# GitHub backend, which the registry entry points to: mise 2026.12.9 has no
+# registry entry for it yet.
+"github:jdx/arbitre" = "3.1.0"
 
 [tasks.default]
 description = "Run every prek hook over all files (what CI runs)."
