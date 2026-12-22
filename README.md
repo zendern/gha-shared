@@ -335,12 +335,12 @@ a bad release is fixed by the next one.
 
 Linting runs through [prek](https://prek.j178.dev/) using
 `.pre-commit-config.yaml`, at the version pinned in `mise.toml`. The tasks run
-through [mise](https://mise.jdx.dev/) (`mise.toml` holds the tasks and tool pins). Locking needs `gh` and the gh-actions-lock extension, both pinned in `mise.toml`; `mise run lock` installs the extension first.
+through [mise](https://mise.jdx.dev/) (`mise.toml` holds the tasks and tool pins). Locking needs `gh` and the gh-actions-lock extension, both pinned in `mise.toml`; `mise run actions-lock` installs the extension first.
 
 ```sh
-mise run setup   # once per clone: mise install, mise run deps, then prek install
-mise run check   # lint everything (CI runs the same hooks through ./checks)
-mise run lock    # regenerate .github/workflows/actions.lock after editing a `uses:`
+mise run setup          # once per clone: mise install, mise run deps, then prek install
+mise run check          # lint everything (CI runs the same hooks through ./checks)
+mise run actions-lock   # regenerate .github/workflows/actions.lock after editing a `uses:`
 ```
 
 CI calls `$/setup` and `$/checks`, so each PR tests its own versions of the
@@ -351,7 +351,7 @@ actions. `gh actions-lock` rewrites the pins inside actions reached through
 
 v3 no longer installs Task, so a repo still on Taskfile.yml fails on v3 until it migrates. Pin v2 until then.
 
-1. Add a `mise.toml` with `[tools]` pins for `gh` and `prek`, and a `[tasks.<name>]` entry for each Taskfile task, keeping the task names. The `lock` task depends on a `deps` task that installs the gh-actions-lock extension at a pinned version, so a repo that locks its workflows needs both.
+1. Add a `mise.toml` with `[tools]` pins for `gh` and `prek`, and a `[tasks.<name>]` entry for each Taskfile task, keeping the task names, except `lock`: name it `actions-lock`, so it is not mistaken for `mise lock`, which writes `mise.lock`. The `actions-lock` task depends on a `deps` task that installs the gh-actions-lock extension at a pinned version, so a repo that locks its workflows needs both.
 2. Replace `task <name>` with `mise run <name>` in workflows, the pre-commit config, scripts and docs.
 3. Delete `Taskfile.yml`.
 

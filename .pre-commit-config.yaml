@@ -178,7 +178,7 @@ repos:
         priority: checks
       - id: mise-settings
         priority: checks
-        args: [--locked, "--tasks=setup,check,lock", "--forbid=Taskfile.yml,Makefile"]
+        args: [--locked, "--tasks=setup,check,actions-lock", "--forbid=Taskfile.yml,Makefile"]
       - id: require-hooks
         priority: checks
         args: ["--preset=base,github-actions,conventional-commits,signed-commits,shell"]
