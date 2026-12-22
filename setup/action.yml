@@ -2,9 +2,9 @@ name: setup
 description: >-
   Check out the repository, install mise (jdx/mise-action at the MISE_VERSION
   pinned in this action) and the tools in the repo's mise.toml, and put mise on
-  PATH. With go-version-file, also set up Go and restore the Go build and module
-  caches and the ./bin tools cache. Only a run on the default branch saves those
-  caches.
+  PATH. mise installs Go too, at the version mise.toml pins. With
+  go-version-file, also restore the Go build and module caches and the ./bin
+  tools cache. Only a run on the default branch saves those caches.
 
 # Steps use version tags, not SHAs: gh actions-lock rewrites them to tags
 # (this repo's CI reaches them through `$/`), and each caller's lockfile pins
@@ -21,8 +21,8 @@ inputs:
     default: "1"
   go-version-file:
     description: >-
-      go.mod (or go.work) whose go directive picks the Go version. Empty skips
-      Go setup and the Go and tools caches.
+      The job's go.mod (or go.work). Setting it turns on the Go and tools
+      caches, and mise.toml must then pin an exact Go version. Empty skips both.
     required: false
     default: ""
   go-cache-dependency-path:
@@ -34,8 +34,8 @@ inputs:
 
 outputs:
   go-version:
-    description: The Go version installed (empty without go-version-file).
-    value: ${{ steps.setup-go.outputs.go-version }}
+    description: The Go version mise.toml pins (empty without go-version-file).
+    value: ${{ steps.go-pin.outputs.version }}
   go-cache-hit:
     description: "'true' when the Go cache restored on its exact key."
     value: ${{ steps.go-cache-save.outputs.cache-hit || steps.go-cache-restore.outputs.cache-hit }}
@@ -63,34 +63,27 @@ runs:
       shell: bash
       run: echo "MISE_TRUSTED_CONFIG_PATHS=$GITHUB_WORKSPACE" >>"$GITHUB_ENV" # zizmor: ignore[github-env] the value is the checkout path, not caller input
 
-    # The action's cache saves from every run by default, and a pull request's
-    # save would evict the default branch's caches, so cache_save is limited to
-    # a run on the default branch (a push or a scheduled run there). Every other
-    # run only restores the cache. The save happens in the action's post step.
-    #
-    # On a miss, mise builds `go:` tools with `go install`, which fills the Go
-    # module cache with read-only files. In ~/go/pkg/mod those would collide with
-    # the Go cache restored below ("Cannot open: File exists", then "Failed to
-    # restore"), so this step's downloads go to a throwaway directory.
-    - name: Install mise and the tools in mise.toml
-      uses: jdx/mise-action@v5.6.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
-      env:
-        GOMODCACHE: ${{ runner.temp }}/mise-go-mod
-      with:
-        version: ${{ steps.mise-pin.outputs.version }}
-        install: true
-        cache: true
-        cache_save: ${{ github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-
-    # setup-go's own cache matches only an exact key (Go version plus a hash of
-    # go.sum) and saves from every run, pull requests included. The steps below
-    # replace it.
-    - uses: actions/setup-go@v7.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
-      id: setup-go
+    # The Go cache keys below need the version before mise has installed Go. A
+    # missing pin must fail here: the runner image ships its own Go, which would
+    # otherwise be used without a word.
+    - name: Read the Go version from mise.toml
+      id: go-pin
       if: ${{ inputs.go-version-file != '' }}
-      with:
-        go-version-file: ${{ inputs.go-version-file }}
-        cache: false
+      shell: python3 {0}
+      run: |
+        import os, re, sys, tomllib
+
+        with open("mise.toml", "rb") as f:
+            pin = tomllib.load(f).get("tools", {}).get("go")
+        if isinstance(pin, dict):
+            pin = pin.get("version")
+        if not isinstance(pin, str) or not re.fullmatch(r"\d+\.\d+\.\d+", pin):
+            sys.exit(
+                "::error title=setup::mise.toml must pin an exact Go version under "
+                f'[tools], such as go = "1.26.6" (found: {pin!r}).'
+            )
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"version={pin}\n")
 
     # Caches are saved only from the default branch (a push or a scheduled run
     # there). A cache a pull request saves is visible to that pull request
@@ -115,10 +108,10 @@ runs:
           ~/.cache/go-build
           ~/go/pkg/mod
         # hashFiles hands a multi-line input to @actions/glob as one pattern per line.
-        key: gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}-${{ hashFiles(inputs.go-cache-dependency-path || '**/go.sum') }}
+        key: gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ github.job }}-${{ hashFiles(inputs.go-cache-dependency-path || '**/go.sum') }}
         restore-keys: |
-          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}-
-          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-
+          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ github.job }}-
+          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-
 
     - name: Restore the Go cache (not saved)
       id: go-cache-restore
@@ -129,10 +122,10 @@ runs:
           ~/.cache/go-build
           ~/go/pkg/mod
         # hashFiles hands a multi-line input to @actions/glob as one pattern per line.
-        key: gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}-${{ hashFiles(inputs.go-cache-dependency-path || '**/go.sum') }}
+        key: gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ github.job }}-${{ hashFiles(inputs.go-cache-dependency-path || '**/go.sum') }}
         restore-keys: |
-          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}-
-          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-
+          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ github.job }}-
+          gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-
 
     # Tools built from source into ./bin (mise tasks' go-install builds). A warm
     # cache lets a task's status checks skip the build. A bumped pin in
@@ -142,11 +135,34 @@ runs:
       uses: actions/cache@v6.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         path: bin
-        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
+        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
 
     - name: Restore the tools cache (not saved)
       if: ${{ inputs.go-version-file != '' && !(github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
       uses: actions/cache/restore@v6.1.0 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         path: bin
-        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
+        key: gha-shared-tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ hashFiles(inputs.go-version-file, 'mise.toml') }}
+
+    # The action's cache saves from every run by default, and a pull request's
+    # save would evict the default branch's caches, so cache_save is limited to
+    # a run on the default branch (a push or a scheduled run there). Every other
+    # run only restores the cache. The save happens in the action's post step.
+    #
+    # This runs after the Go cache is restored. On a miss, mise builds `go:` tools
+    # with `go install`, which fills ~/go/pkg/mod with read-only files; restoring
+    # over those fails ("Cannot open: File exists").
+    - name: Install mise and the tools in mise.toml
+      uses: jdx/mise-action@v5.6.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      with:
+        version: ${{ steps.mise-pin.outputs.version }}
+        install: true
+        cache: true
+        cache_save: ${{ github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+    # A go.mod that asks for a newer Go than mise.toml pins then fails, instead of
+    # Go downloading that version on its own.
+    - name: Use only the pinned Go
+      if: ${{ inputs.go-version-file != '' }}
+      shell: bash
+      run: echo "GOTOOLCHAIN=local" >>"$GITHUB_ENV"

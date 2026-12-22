@@ -50,8 +50,11 @@ jobs:
 `setup` checks out the repository (`persist-credentials: false`; inputs `ref`
 and `fetch-depth`), installs mise (jdx/mise-action, at the mise version pinned in
 `setup/action.yml`), and installs the tools in `mise.toml`. With `go-version-file`
-it also sets up Go and restores the Go build and module caches and the `./bin`
-cache that mise tasks' `go install` builds write into (see [Caches](#caches)).
+it also restores the Go build and module caches and the `./bin` cache that mise
+tasks' `go install` builds write into (see [Caches](#caches)). mise installs Go,
+so `mise.toml` must then pin an exact version (`go = "1.26.6"`), at least the one
+`go.mod` asks for: `setup` sets `GOTOOLCHAIN=local`, so Go fails rather than
+download a newer one.
 `go-cache-dependency-path` (one glob per line) covers modules outside the
 repository root. Caches are keyed per job, so jobs that build different tools
 keep separate ones.
