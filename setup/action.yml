@@ -67,8 +67,15 @@ runs:
     # save would evict the default branch's caches, so cache_save is limited to
     # a run on the default branch (a push or a scheduled run there). Every other
     # run only restores the cache. The save happens in the action's post step.
+    #
+    # On a miss, mise builds `go:` tools with `go install`, which fills the Go
+    # module cache with read-only files. In ~/go/pkg/mod those would collide with
+    # the Go cache restored below ("Cannot open: File exists", then "Failed to
+    # restore"), so this step's downloads go to a throwaway directory.
     - name: Install mise and the tools in mise.toml
       uses: jdx/mise-action@v5.6.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      env:
+        GOMODCACHE: ${{ runner.temp }}/mise-go-mod
       with:
         version: ${{ steps.mise-pin.outputs.version }}
         install: true
