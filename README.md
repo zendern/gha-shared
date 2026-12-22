@@ -81,7 +81,8 @@ see a lockfile, so each of those `uses:` lines carries
 reaches through `$/`, which `ci.yml`'s lockfile pins. A new action, or one no
 workflow here calls, is still flagged until it is dogfooded and locked.
 `gh actions-lock` keeps the comment when it relocks, including after a tag
-bump. If a bump ever drops it, zizmor fails the PR, so it can't go unnoticed.
+bump. If a bump ever drops it, the arbitre hook (which reads zizmor's ignore
+comments) fails the PR, so it can't go unnoticed.
 
 The gate job (`workflow-summary`) stays in each repo:
 it lists the repo's own jobs in `needs:`, which an action can't do.

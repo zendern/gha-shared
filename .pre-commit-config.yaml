@@ -39,17 +39,20 @@ repos:
       - id: conventional-pre-commit
         stages: [commit-msg]
 
-  # Workflow syntax and expression checks (.github/actionlint.yaml).
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+  # arbitre (https://github.com/jdx/arbitre): actionlint's workflow checks and
+  # zizmor's security audits in one linter, which also knows `$/` uses and the
+  # Ubuntu 26.04 runner labels. It publishes no pre-commit hook, so this local
+  # hook installs the pinned release from PyPI. It reads `# zizmor: ignore[...]`
+  # comments. Offline by default; CI turns on the online checks with
+  # ARBITRE_ONLINE (ci.yml).
+  - repo: local
     hooks:
-      - id: actionlint
-        priority: checks
-
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
-    hooks:
-      - id: zizmor
+      - id: arbitre
+        name: arbitre
+        entry: arbitre
+        language: python
+        additional_dependencies: [arbitre==3.1.0]
+        files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
         priority: checks
 
   - repo: https://github.com/adrienverge/yamllint
