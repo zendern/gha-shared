@@ -1,6 +1,6 @@
 # prek hook config — https://prek.j178.dev/configuration/
 #
-#   prek install          # once per clone: installs the pre-commit + pre-push shims
+#   mise run setup        # once per clone: pinned tools, then the git hook shims
 #   prek run --all-files  # what CI runs
 #
 # Every `rev:` is frozen to a commit SHA (`# frozen:` names the tag), so a moved
@@ -13,7 +13,7 @@
 # fixed files.
 
 minimum_prek_version: "0.4.13"
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 
 priorities:
@@ -28,6 +28,21 @@ repos:
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
     hooks:
       - id: gitleaks
+        priority: checks
+
+  # Conventional Commits check on the commit message. The release job picks
+  # each version from these (see Versioning in the README).
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: 33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8  # frozen: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+
+  # Workflow syntax and expression checks (.github/actionlint.yaml).
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+    hooks:
+      - id: actionlint
         priority: checks
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
@@ -101,3 +116,5 @@ repos:
       - id: gh-actions-lock-verify-local
         priority: checks
       - id: gh-actions-lock-verify
+      # Pre-push: fail a push that sends an unsigned commit.
+      - id: verify-commits

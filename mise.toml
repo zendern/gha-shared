@@ -1,6 +1,7 @@
 # https://mise.jdx.dev/
 #
-#   mise install      # once per clone: installs the pinned tools (gh, prek, svu)
+#   mise run setup    # once per clone: pinned tools, the gh-actions-lock extension, git hooks
+#   mise install      # installs the pinned tools (gh, prek, svu)
 #   mise run deps     # installs the gh-actions-lock extension at the version pinned in deps
 #   mise tasks ls     # list the tasks
 #   mise run check    # run every prek hook over all files (what CI runs)
@@ -23,6 +24,10 @@ svu = "3.4.4"
 description = "Run every prek hook over all files (what CI runs)."
 depends = ["check"]
 
+[tasks.setup]
+description = "Install the pinned tools and the gh-actions-lock extension, then the git hooks (once per clone)."
+run = ["mise install", "mise run deps", "prek install"]
+
 [tasks.check]
 description = "Run every prek hook over all files."
 run = "prek run --all-files"
@@ -40,7 +45,7 @@ run = "gh actions-lock"
 description = "Print the version merging this branch would release, or nothing if it would not release"
 run = """
 # What a calling repo runs: the actions and the Renovate preset.
-SHIPPED="setup checks tree-check go-private-modules default.json"
+SHIPPED="setup checks tree-check go-private-modules require-ci default.json"
 current="$(svu current)"
 next="$(svu next)"
 # svu next prints the current version when no commit calls for a bump. A

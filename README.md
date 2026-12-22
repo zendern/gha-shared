@@ -13,6 +13,7 @@ repositories and maybe others if you like the setup.
   - [Caches](#caches): saved on main only, restored everywhere
   - [`tree-check`](#tree-check): skip re-testing a merge that main already holds
   - [`go-private-modules`](#go-private-modules): let `go` fetch private modules
+  - [`require-ci`](#require-ci): deploy only a commit CI passed
 - [Renovate presets](#renovate-presets): `github>zendern/gha-shared`
 - [Versioning](#versioning)
 - [Development](#development)
@@ -135,6 +136,65 @@ set up:
 
 Go tests run in a `go-test` job in parallel with the prek job, never inside
 `pulumi preview` or deploy (see `zendern/go-lang-project-template`).
+
+### `require-ci`
+
+Fails unless a workflow passed for a commit. Put it in a guard job in front of
+a manual (`workflow_dispatch`) deploy, so only a commit that CI already passed
+can be deployed:
+
+```yaml
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  guard:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - uses: zendern/gha-shared/require-ci@<tag>
+
+  deploy:
+    needs: guard
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    steps:
+      - run: echo "deploy ${{ github.sha }}"
+```
+
+It reads the most recent run of `workflow` (default `ci.yml`) for `sha`
+(default `github.sha`, the commit the dispatch ran on). That run must have
+completed with `success`; a later failed re-run outweighs an earlier pass. With
+`check-name` (default `workflow-summary`) set, the job of that name in the run
+must have succeeded too, since a run can conclude `success` with its gate
+skipped. Set `check-name: ""` to check the run's conclusion alone.
+
+| Input | Default | |
+| --- | --- | --- |
+| `sha` | `github.sha` | The commit that must have passed. |
+| `workflow` | `ci.yml` | The workflow's file name in `.github/workflows`, or its id. |
+| `check-name` | `workflow-summary` | A job in the run that must have succeeded; empty skips it. |
+| `repository` | `github.repository` | Where the workflow runs. |
+| `token` | `github.token` | Needs `actions:read`. |
+
+It sets `run-id` and `run-url` to the run that passed. It needs no checkout.
+
+A deploy workflow that CI also calls (`workflow_call`) after its own checks can
+skip the guard there, since the checks just ran:
+
+```yaml
+  guard:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    # ...
+  deploy:
+    needs: guard
+    # Runs when guard passed, or was skipped because CI called this workflow.
+    if: ${{ !failure() && !cancelled() }}
+```
 
 ### `tree-check`
 
@@ -265,7 +325,7 @@ its caches need refreshing. Its `release` job then runs
 tag: a `fix` is a patch, a `feat` a minor, a breaking change (`!` or
 `BREAKING CHANGE`) a major. Other types release nothing, unless they change a
 shipped file (`setup`, `checks`, `tree-check`, `go-private-modules`,
-`default.json`), which is at
+`require-ci`, `default.json`), which is at
 least a patch. `mise run next-version` prints what merging the current branch would
 release. Releases are immutable: a published tag can't be moved or deleted, so
 a bad release is fixed by the next one.
@@ -277,9 +337,7 @@ Linting runs through [prek](https://prek.j178.dev/) using
 through [mise](https://mise.jdx.dev/) (`mise.toml` holds the tasks and tool pins). Locking needs `gh` and the gh-actions-lock extension, both pinned in `mise.toml`; `mise run lock` installs the extension first.
 
 ```sh
-mise install     # once per clone: installs the pinned tools (prek)
-mise run deps    # once per clone: installs the gh-actions-lock extension (needed by lock)
-prek install     # once per clone: installs the pre-commit and pre-push hooks
+mise run setup   # once per clone: mise install, mise run deps, then prek install
 mise run check   # lint everything (CI runs the same hooks through ./checks)
 mise run lock    # regenerate .github/workflows/actions.lock after editing a `uses:`
 ```
