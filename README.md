@@ -308,6 +308,11 @@ only its own custom managers, groups and host rules:
   timestamps.
 - All GitHub Actions updates grouped into one PR, and all docker digest
   updates into another.
+- `mise.toml` tools and prek hook revs grouped into one PR (`dev tools`), and
+  Go modules into another (`app dependencies`).
+- The Go version bumped in `go.mod` and `mise.toml` together, in one PR
+  (`go toolchain`).
+- Go updates run `go mod tidy`, and rewrite import paths on a major bump.
 - Major updates held for approval on the Dependency Dashboard. A repo opts files
   out with a later packageRule setting `dependencyDashboardApproval: false`.
 
