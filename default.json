@@ -34,6 +34,10 @@
   "mise": {
     "enabled": true
   },
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ],
   "customManagers": [
     {
       "customType": "regex",
@@ -79,6 +83,45 @@
       ],
       "matchDatasources": [
         "github-releases",
+        "go"
+      ]
+    },
+    {
+      "description": "One PR for the dev tools: the versions pinned in mise.toml and the prek hook revs, whose hooks install their own tools.",
+      "groupName": "dev tools",
+      "matchManagers": [
+        "mise",
+        "pre-commit"
+      ]
+    },
+    {
+      "description": "One PR for a Go application's dependencies: the modules in go.mod.",
+      "groupName": "app dependencies",
+      "matchManagers": [
+        "gomod"
+      ]
+    },
+    {
+      "description": "Bump the go directive in go.mod, which Renovate leaves alone by default.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "One PR for the Go toolchain: the go directive in go.mod and the go pin in mise.toml. The setup action sets GOTOOLCHAIN=local, so a go.mod bump on its own fails CI. After the dev tools and app dependencies groups, so it wins.",
+      "groupName": "go toolchain",
+      "matchManagers": [
+        "gomod",
+        "mise"
+      ],
+      "matchDepNames": [
         "go"
       ]
     },
