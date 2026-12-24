@@ -53,18 +53,18 @@ repos:
         language: system
         files: ^(\.github/workflows/|\.github/dependabot\.ya?ml$|(.*/)?action\.ya?ml$)
         priority: checks
+      # The shellcheck mise.toml pins, on the shell scripts; arbitre runs the same one.
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck -x --severity=style
+        language: system
+        types: [shell]
+        priority: checks
 
   - repo: https://github.com/adrienverge/yamllint
     rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
     hooks:
       - id: yamllint
-        priority: checks
-
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
-    hooks:
-      - id: shellcheck
-        args: [-x, --severity=style]
         priority: checks
 
   # Shell formatting, before shellcheck reads the files. The manifest also lists
