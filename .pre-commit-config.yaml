@@ -148,7 +148,7 @@ repos:
 
   # Shared hooks, same block in every repo (https://github.com/zendern/pre-commit-hooks).
   - repo: https://github.com/zendern/pre-commit-hooks
-    rev: e836f78545794e539d311efb615669bee623751b  # frozen: v1.11.0
+    rev: ce8c8c40497c6cd14575dac3038c867cb91fbf19  # frozen: v1.12.0
     hooks:
       - id: no-latest-runners
         priority: checks
@@ -157,6 +157,8 @@ repos:
       - id: require-runner-arch
         priority: checks
         args: [--arch=arm64]
+      - id: require-frozen-hooks
+        priority: checks
       # Offline lockfile coverage on every commit; the provenance check is
       # manual-stage, run in CI by the checks action.
       - id: gh-actions-lock-verify-local
