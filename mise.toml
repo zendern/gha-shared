@@ -16,8 +16,8 @@
 locked = true
 
 [tools]
-gh = "2.106.1"
-prek = "0.6.0"
+gh = "2.108.0"
+prek = "0.6.1"
 svu = "3.4.4"
 # arbitre lints the workflows and actions for the arbitre prek hook. The
 # GitHub backend, which the registry entry points to: mise 2026.12.9 has no
@@ -25,7 +25,7 @@ svu = "3.4.4"
 "github:jdx/arbitre" = "3.1.0"
 # The shellcheck hook runs this on the shell scripts, and arbitre on the
 # workflows' run: blocks.
-"aqua:koalaman/shellcheck" = "0.11.0"
+"aqua:koalaman/shellcheck" = "0.12.0"
 
 [tasks.default]
 description = "Run every prek hook over all files (what CI runs)."
