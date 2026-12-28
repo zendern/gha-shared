@@ -33,7 +33,7 @@ runs:
   steps:
     - name: GitHub App token for private modules
       id: app-token
-      uses: actions/create-github-app-token@v2.1.0 # zizmor: ignore[unpinned-uses] locked via the caller's lockfile
+      uses: actions/create-github-app-token@v2.2.2 # zizmor: ignore[unpinned-uses] locked via the caller's lockfile
       with:
         app-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.private-key }}
