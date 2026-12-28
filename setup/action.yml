@@ -153,7 +153,7 @@ runs:
     # with `go install`, which fills ~/go/pkg/mod with read-only files; restoring
     # over those fails ("Cannot open: File exists").
     - name: Install mise and the tools in mise.toml
-      uses: jdx/mise-action@v5.6.1 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
+      uses: jdx/mise-action@v5.6.2 # zizmor: ignore[unpinned-uses] locked via ci.yml's lockfile
       with:
         version: ${{ steps.mise-pin.outputs.version }}
         install: true
