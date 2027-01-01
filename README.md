@@ -174,13 +174,14 @@ jobs:
 | --- | --- | --- |
 | `passphrase` | | The stack's `PULUMI_CONFIG_PASSPHRASE`. Required. |
 | `work-dir` | `infra` | The Pulumi project's directory. |
-| `stack-name` | `prod` | The stack to preview. |
+| `stack-name` | `prod` | The stack to preview, as a bare name (no `organization/project/`). |
 | `pulumi-version` | | CLI version to install; empty uses `pulumi/actions`' default. |
 | `comment-on-summary` | `false` | Also write the preview to the job summary. |
 | `github-token` | `github.token` | Needs `pull-requests:write`. |
 
-`Pulumi.yaml` must set an `s3://` `backend.url`; the action looks there for the
-stack's state. A stack with no state yet would need a state write, which a
+`Pulumi.yaml` must set an `s3://` `backend.url`, with `url:` on its own line under
+`backend:`; the action looks there for the stack's state, in Pulumi's
+project-scoped layout (`.pulumi/stacks/<project>/<stack>.json`). A stack with no state yet would need a state write, which a
 read-only role can't do, so it is previewed against a throwaway local backend
 and every resource shows as a create. The `new` output is `true` then.
 

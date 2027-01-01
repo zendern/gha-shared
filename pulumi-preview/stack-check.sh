@@ -16,6 +16,9 @@ fail() {
 
 name="$(sed -nE "s/^name:[[:space:]]*[\"']?([^\"'[:space:]]+).*/\1/p" Pulumi.yaml)"
 url="$(sed -nE "/^backend:/,/^[^[:space:]#]/s/^[[:space:]]+url:[[:space:]]*[\"']?([^\"'[:space:]]+).*/\1/p" Pulumi.yaml)"
+# A qualified name (organization/project/stack) would look for the wrong key and
+# preview a deployed stack as new.
+[[ "$STACK" != */* ]] || fail "stack-name must be a bare name such as prod, got '$STACK'."
 [[ -n "$name" ]] || fail "Pulumi.yaml has no name."
 [[ "$url" == s3://* ]] || fail "backend.url in Pulumi.yaml must be an s3:// URL, got '$url'."
 
@@ -32,19 +35,17 @@ prefix="${prefix#/}"
 prefix="${prefix%/}"
 key="${prefix:+$prefix/}.pulumi/stacks/$name/$STACK.json"
 
-# --no-paginate: the CLI's S3 paginator drops KeyCount from its merged result,
-# so a paginated call prints "None" whether or not the stack exists.
-args=(s3api list-objects-v2 --no-paginate --bucket "$bucket" --prefix "$key" --query KeyCount --output text)
+args=(s3api list-objects-v2 --bucket "$bucket" --prefix "$key" --query 'Contents[].Key' --output text)
 if [[ "&$query" =~ \&region=([^\&]+) ]]; then
 	args+=(--region "${BASH_REMATCH[1]}")
 fi
-count="$(aws "${args[@]}")"
+listed="$(aws "${args[@]}")"
+# The CLI prints "None" for an empty listing, so no output means the check broke.
+[[ -n "$listed" ]] || fail "Could not list the state of $name/$STACK: aws printed nothing."
 
-# The prefix also matches Pulumi's <stack>.json.bak, so a deployed stack can
-# count 2. Anything but a number means the check itself broke.
-[[ "$count" =~ ^[0-9]+$ ]] || fail "Expected a numeric KeyCount for $name/$STACK, got '$count'."
-
-if ((count > 0)); then
+# The state is <stack>.json, or .json.gz/.json.zst when compressed. The prefix
+# also matches .bak files, which outlive a removed stack, so those don't count.
+if tr '\t' '\n' <<<"$listed" | grep -qxF -e "$key" -e "$key.gz" -e "$key.zst"; then
 	echo "new=false" >>"$GITHUB_OUTPUT"
 	exit 0
 fi
