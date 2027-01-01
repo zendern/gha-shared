@@ -111,6 +111,11 @@ compiled package by its content, so a cache built against older dependencies
 recompiles only the packages that changed. A new Go version starts cold, which
 also stops the module cache from piling up old versions.
 
+Go deletes build cache entries unused for 5 days, and a restored cache keeps its
+original dates, so `setup` tells Go to skip that cleanup. Without this, a repo
+whose `go.sum` stays the same for 5 days recompiles everything in every job. A
+run that is about to save a new cache still cleans up first.
+
 So CI has to run on the default branch for pull requests to have anything to
 restore. A repo whose CI runs on `push` to main gets that for free. A repo
 that runs CI on pull requests only should run [`tree-check`](#tree-check) on

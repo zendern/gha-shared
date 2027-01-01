@@ -127,6 +127,22 @@ runs:
           gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-${{ github.job }}-
           gha-shared-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go-pin.outputs.version }}-
 
+    # Go deletes build cache entries unused for 5 days, at the first go command
+    # a day after the last cleanup. A restored entry keeps the age it was saved
+    # with, and an exact key hit is never saved again, so 5 days after a save
+    # every job would empty the cache it just restored and recompile everything.
+    # Go reads the time of its last cleanup from trim.txt; setting it to now
+    # skips the cleanup for this job. A run that will save a new cache (the
+    # default branch, on a key miss) still cleans up, so old entries don't
+    # build up from one cache to the next. Must run before the first go command,
+    # including mise's `go install` below.
+    - name: Keep Go from emptying the restored cache
+      if: ${{ steps.go-cache-restore.outcome == 'success' || steps.go-cache-save.outputs.cache-hit == 'true' }}
+      shell: bash
+      run: |
+        mkdir -p ~/.cache/go-build
+        date +%s >~/.cache/go-build/trim.txt
+
     # Tools built from source into ./bin (mise tasks' go-install builds). A warm
     # cache lets a task's status checks skip the build. A bumped pin in
     # mise.toml, the go directive, or the Go version changes the key.
