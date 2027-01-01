@@ -1,0 +1,64 @@
+name: pulumi-preview
+description: >-
+  Run `pulumi preview` with a full diff and post it as a PR comment that later
+  runs edit in place. A stack that was never deployed is previewed against a
+  throwaway local backend, so a read-only role is enough. Run it after checkout,
+  the language setup, AWS credentials, and any build the program reads. The
+  project's Pulumi.yaml must set an s3:// backend.url.
+
+inputs:
+  work-dir:
+    description: The Pulumi project's directory, where Pulumi.yaml is.
+    required: false
+    default: infra
+  stack-name:
+    description: The stack to preview.
+    required: false
+    default: prod
+  passphrase:
+    description: The stack's PULUMI_CONFIG_PASSPHRASE.
+    required: true
+  pulumi-version:
+    description: Pulumi CLI version to install. Empty uses pulumi/actions' default.
+    required: false
+    default: ""
+  comment-on-summary:
+    description: Also write the preview to the job summary.
+    required: false
+    default: "false"
+  github-token:
+    description: Token that posts the comment; needs pull-requests:write.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  new:
+    description: "'true' when the stack has never been deployed."
+    value: ${{ steps.stack.outputs.new }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check for deployed stack
+      id: stack
+      shell: bash
+      working-directory: ${{ inputs.work-dir }}
+      env:
+        STACK: ${{ inputs.stack-name }}
+      run: '"$GITHUB_ACTION_PATH/stack-check.sh"'
+
+    - name: Pulumi preview
+      uses: pulumi/actions@v7.2.0 # zizmor: ignore[unpinned-uses] locked via the caller's lockfile
+      with:
+        command: preview
+        stack-name: ${{ inputs.stack-name }}
+        work-dir: ${{ inputs.work-dir }}
+        pulumi-version: ${{ inputs.pulumi-version }}
+        upsert: ${{ steps.stack.outputs.new }}
+        # Show each changed value, not only the names of changed properties.
+        diff: true
+        comment-on-pr: true
+        comment-on-summary: ${{ inputs.comment-on-summary }}
+        github-token: ${{ inputs.github-token }}
+      env:
+        PULUMI_CONFIG_PASSPHRASE: ${{ inputs.passphrase }}

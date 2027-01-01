@@ -45,6 +45,9 @@ jobs:
           # Empty on pull_request, which checks out the default ref.
           ref: ${{ inputs.ref }}
       - uses: $/checks
+      - name: Test the action scripts
+        if: ${{ !cancelled() }}
+        run: mise run test
 
   # Single gate: what merged.yml's tree-check reads. Drafts skip it along with
   # the rest of CI; marking one ready starts the run that produces it.

@@ -13,6 +13,7 @@ repositories and maybe others if you like the setup.
   - [Caches](#caches): saved on main only, restored everywhere
   - [`tree-check`](#tree-check): skip re-testing a merge that main already holds
   - [`go-private-modules`](#go-private-modules): let `go` fetch private modules
+  - [`pulumi-preview`](#pulumi-preview): post `pulumi preview` on the PR
   - [`require-ci`](#require-ci): deploy only a commit CI passed
 - [Renovate presets](#renovate-presets): `github>zendern/gha-shared`
 - [Versioning](#versioning)
@@ -140,6 +141,51 @@ set up:
 
 Go tests run in a `go-test` job in parallel with the prek job, never inside
 `pulumi preview` or deploy (see `zendern/go-lang-project-template`).
+
+### `pulumi-preview`
+
+Runs `pulumi preview` with a full diff and posts it as a PR comment that later
+runs edit in place. Everything the program needs comes first: the language
+setup, AWS credentials, and any build whose output it reads.
+
+```yaml
+jobs:
+  preview:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: zendern/gha-shared/setup@<tag>
+        with:
+          go-version-file: infra/go.mod
+      - uses: aws-actions/configure-aws-credentials@<tag>
+        with:
+          role-to-assume: <read-only preview role>
+          aws-region: us-east-2
+      - uses: zendern/gha-shared/pulumi-preview@<tag>
+        with:
+          passphrase: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `passphrase` | | The stack's `PULUMI_CONFIG_PASSPHRASE`. Required. |
+| `work-dir` | `infra` | The Pulumi project's directory. |
+| `stack-name` | `prod` | The stack to preview. |
+| `pulumi-version` | | CLI version to install; empty uses `pulumi/actions`' default. |
+| `comment-on-summary` | `false` | Also write the preview to the job summary. |
+| `github-token` | `github.token` | Needs `pull-requests:write`. |
+
+`Pulumi.yaml` must set an `s3://` `backend.url`; the action looks there for the
+stack's state. A stack with no state yet would need a state write, which a
+read-only role can't do, so it is previewed against a throwaway local backend
+and every resource shows as a create. The `new` output is `true` then.
+
+The diff prints property values in the comment. Pulumi masks only the values
+marked secret, so mark anything that should not be readable on the PR.
 
 ### `require-ci`
 
@@ -334,7 +380,7 @@ its caches need refreshing. Its `release` job then runs
 tag: a `fix` is a patch, a `feat` a minor, a breaking change (`!` or
 `BREAKING CHANGE`) a major. Other types release nothing, unless they change a
 shipped file (`setup`, `checks`, `tree-check`, `go-private-modules`,
-`require-ci`, `default.json`), which is at
+`pulumi-preview`, `require-ci`, `default.json`), which is at
 least a patch. `mise run next-version` prints what merging the current branch would
 release. Releases are immutable: a published tag can't be moved or deleted, so
 a bad release is fixed by the next one.
@@ -348,6 +394,7 @@ through [mise](https://mise.jdx.dev/) (`mise.toml` holds the tasks and tool pins
 ```sh
 mise run setup          # once per clone: mise install, mise run deps, then prek install
 mise run check          # lint everything (CI runs the same hooks through ./checks)
+mise run test           # test the scripts the actions run
 mise run actions-lock   # regenerate .github/workflows/actions.lock after editing a `uses:`
 ```
 
